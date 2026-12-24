@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url: { description: Simulator build (.tar.gz), required: true }
+      part: { description: walk or crash, default: walk }
 
 permissions:
   contents: read
@@ -57,7 +58,7 @@ jobs:
           xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b >/dev/null
 
       - name: Walk
-        env: { APP_ID: com.mamrow.nimbusquit, REGION: "${{ matrix.region }}" }
+        env: { APP_ID: com.mamrow.nimbusquit, REGION: "${{ matrix.region }}", PART: "${{ inputs.part }}" }
         run: |
           mkdir -p results/walk
           xcrun simctl install "$UDID" "$(find app -maxdepth 2 -name '*.app' -type d | head -1)"

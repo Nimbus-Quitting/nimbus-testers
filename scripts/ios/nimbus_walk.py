@@ -68,91 +68,104 @@ class Walk:
 
 
 w = Walk()
-w.look(10)
-w.tap("Show me how")
-w.tap("Skip intro", "I want to quit")
-w.tap("Both")
-w.tap("Continue", "Cigarettes per day")
-w.expect("€" if REGION == "DE" else "$")
-w.tap("Continue", "My cravings hit")
-for e in [e for e in w.els if e[0] == "button" and e[1] not in ("Back", "Continue")][:2]:
-    w.tap(e[1])
-w.tap("Continue", "quitting for")
-w.tap([e for e in w.els if e[0] == "button" and e[1] not in ("Back", "Continue")][0][1])
-w.tap("Continue", "My game plan")
-w.tap("Quit today")
-w.tap("Continue", "Saving up for")
-w.tap("Continue", "every year", wait=3)
-w.tap("Keep going", "Make it a promise")
-e = w.spot("Hold to promise", 1.0)
-if e:
-    sh("axe", "touch", "-x", str(e[2]), "-y", str(e[3]), "--down", "--up", "--delay", "2", "--udid", UDID)
-w.look(1.5)
-if not w.has("Daily check"):
-    bad.append(f"{w.n:03} hold to promise did not finish")
-    w.tap("Skip", "Daily check")
-w.tap("Yes, check in on me", wait=2.5)
-w.tap("Erlauben" if REGION == "DE" else "Allow", wait=2)
-w.expect("Not now")
-w.tap("Not now", wait=6)            # sign-in page
-w.look(4)
-print("FREE WEEK SHOWN:", "free" in w.seen.lower())
-w.expect("Restore", scroll=4)       # paywall
-w.tap("Close", "craving", low=0.3, wait=2.5)
-w.tap("I'm craving", "I beat it")
-w.tap("pop")
-w.look(2)
-w.tap("breathe")
-if REGION == "US":
-    w.expect("Call quitline", scroll=3)
-else:
-    w.expect("A craving usually passes", scroll=3)
-    if w.has("Call quitline"):
-        bad.append("US quitline shown outside the US")
-sh("bash", "scripts/ios/gesture.sh", "scroll", "up")
-sh("bash", "scripts/ios/gesture.sh", "scroll", "up")
-w.look(1)
-w.tap("I beat it", wait=5)
-w.look(2)
-w.tap("Not Now", optional=True)
-w.tap("Share my progress", "Share", scroll=3, low=0.85, wait=2)
-w.tap("Close", low=0.4, wait=2)
-w.tap("Journal", "Log a craving", wait=2)
-w.tap("+ Log a craving", "How did it go", scroll=2, low=0.88)
-w.tap("I beat it", scroll=2, low=0.88)
-w.look(2)
-w.tap("Profile", "Membership", wait=2)
-w.tap("Edit my answers", "Save", scroll=3, low=0.85, wait=2)
-w.tap("Save", scroll=5, wait=2)
-w.tap("How Nimbus works", scroll=3, low=0.85, wait=2)
-w.tap("Close", low=0.4, wait=2)
-w.expect("Reset all progress", scroll=3)
-w.tap("Home", wait=2)
-w.tap("I slipped", wait=2)
-w.look(2)
-sh("bash", "scripts/ios/gesture.sh", "relaunch")
-w.look(4)
-w.expect("craving")
 
-# A real crash: the report is saved on the phone and sent the next time the app opens.
+
+def walk():
+    global bad
+    w.look(10)
+    w.tap("Show me how")
+    w.tap("Skip intro", "I want to quit")
+    w.tap("Both")
+    w.tap("Continue", "Cigarettes per day")
+    w.expect("€" if REGION == "DE" else "$")
+    w.tap("Continue", "My cravings hit")
+    for e in [e for e in w.els if e[0] == "button" and e[1] not in ("Back", "Continue")][:2]:
+        w.tap(e[1])
+    w.tap("Continue", "quitting for")
+    w.tap([e for e in w.els if e[0] == "button" and e[1] not in ("Back", "Continue")][0][1])
+    w.tap("Continue", "My game plan")
+    w.tap("Quit today")
+    w.tap("Continue", "Saving up for")
+    w.tap("Continue", "every year", wait=3)
+    w.tap("Keep going", "Make it a promise")
+    e = w.spot("Hold to promise", 1.0)
+    if e:
+        sh("axe", "touch", "-x", str(e[2]), "-y", str(e[3]), "--down", "--up", "--delay", "2", "--udid", UDID)
+    w.look(1.5)
+    if not w.has("Daily check"):
+        bad.append(f"{w.n:03} hold to promise did not finish")
+        w.tap("Skip", "Daily check")
+    w.tap("Yes, check in on me", wait=2.5)
+    w.tap("Erlauben" if REGION == "DE" else "Allow", wait=2)
+    w.expect("Not now")
+    w.tap("Not now", wait=6)            # sign-in page
+    w.look(4)
+    print("FREE WEEK SHOWN:", "free" in w.seen.lower())
+    w.expect("Restore", scroll=4)       # paywall
+    w.tap("Close", "craving", low=0.3, wait=2.5)
+    w.tap("I'm craving", "I beat it")
+    w.tap("pop")
+    w.look(2)
+    w.tap("breathe")
+    if REGION == "US":
+        w.expect("Call quitline", scroll=3)
+    else:
+        w.expect("A craving usually passes", scroll=3)
+        if w.has("Call quitline"):
+            bad.append("US quitline shown outside the US")
+    sh("bash", "scripts/ios/gesture.sh", "scroll", "up")
+    sh("bash", "scripts/ios/gesture.sh", "scroll", "up")
+    w.look(1)
+    w.tap("I beat it", wait=5)
+    w.look(2)
+    w.tap("Not Now", optional=True)
+    w.tap("Share my progress", "Share", scroll=3, low=0.85, wait=2)
+    w.tap("Close", low=0.4, wait=2)
+    w.tap("Journal", "Log a craving", wait=2)
+    w.tap("+ Log a craving", "How did it go", scroll=2, low=0.88)
+    w.tap("I beat it", scroll=2, low=0.88)
+    w.look(2)
+    w.tap("Profile", "Membership", wait=2)
+    w.tap("Edit my answers", "Save", scroll=3, low=0.85, wait=2)
+    w.tap("Save", scroll=5, wait=2)
+    w.tap("How Nimbus works", scroll=3, low=0.85, wait=2)
+    w.tap("Close", low=0.4, wait=2)
+    w.expect("Reset all progress", scroll=3)
+    w.tap("Home", wait=2)
+    w.tap("I slipped", wait=2)
+    w.look(2)
+    sh("bash", "scripts/ios/gesture.sh", "relaunch")
+    w.look(4)
+    w.expect("craving")
+
+
 def app_pid():
     m = re.search(r"^(\d+)\s.*UIKitApplication:" + re.escape(APP) + r"\[", sh("xcrun", "simctl", "spawn", UDID, "launchctl", "list"), re.M)
     return m and int(m.group(1))
 
 
-pid, before = app_pid(), list(bad)
-print("crash test, pid", pid)
-if pid:
-    os.kill(pid, 11)
-time.sleep(6)
-print("after the crash, pid", app_pid())
-sh("xcrun", "simctl", "launch", UDID, APP)
-w.look(20)
-print("reopened, pid", app_pid())
-bad = before
-w.expect("craving")
-w.tap("Profile", "Membership", wait=2)
-w.tap("Restore purchases", scroll=3, low=0.85, wait=5)
+def crash():
+    """A real crash: the report is saved on the phone and sent the next time the app opens."""
+    time.sleep(15)
+    for sig in (11, 6, 5):
+        pid = app_pid()
+        print("signal", sig, "to pid", pid)
+        if pid:
+            os.kill(pid, sig)
+        time.sleep(6)
+        print("  now pid", app_pid())
+    sh("xcrun", "simctl", "terminate", UDID, APP)
+    data = sh("xcrun", "simctl", "get_app_container", UDID, APP, "data").strip()
+    print("saved reports:\n" + sh("find", data + "/Library/Caches", "-ipath", "*sentry*", "-type", "f"))
+    print(sh("xcrun", "simctl", "launch", UDID, APP))
+    time.sleep(30)
+    print("reopened, pid", app_pid())
+    print("left after reopening:\n" + sh("find", data + "/Library/Caches", "-ipath", "*sentry*", "-type", "f"))
+    print(sh("xcrun", "simctl", "spawn", UDID, "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'eventMessage CONTAINS[c] "sentry"')[-5000:])
+    w.look()
+
+
+crash() if os.environ.get("PART") == "crash" else walk()
 
 print("\nPROBLEMS:" if bad else "\nNO PROBLEMS")
 print("\n".join(bad))
