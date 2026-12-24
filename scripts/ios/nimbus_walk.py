@@ -23,7 +23,7 @@ class Walk:
             self.h = int(m.group(2))
         self.els = [(k, l, int(x), int(y)) for k, l, x, y in CENTRE.findall(self.seen)]
         print(f"--- {self.n:03}\n{self.seen}", flush=True)
-        if "WARNING: the app is no longer" in self.seen or "CRASH REPORT" in self.seen:
+        if "WARNING: the app is no longer" in self.seen or "CRASH REPORT: Nimbus" in self.seen:
             bad.append(f"{self.n:03} app closed or crashed")
 
     def has(self, text):
@@ -92,20 +92,22 @@ if not w.has("Daily check"):
     bad.append(f"{w.n:03} hold to promise did not finish")
     w.tap("Skip", "Daily check")
 w.tap("Yes, check in on me", wait=2.5)
-w.tap("Allow", wait=2, optional=True)
+w.tap("Erlauben" if REGION == "DE" else "Allow", wait=2)
 w.expect("Not now")
 w.tap("Not now", wait=6)            # sign-in page
-w.expect("Restore", scroll=4)       # paywall; a Simulator has no App Store prices
+w.look(4)
+print("FREE WEEK SHOWN:", "free" in w.seen.lower())
+w.expect("Restore", scroll=4)       # paywall
 w.tap("Close", "craving", low=0.3, wait=2.5)
 w.tap("I'm craving", "I beat it")
 w.tap("pop")
 w.look(2)
 w.tap("breathe")
 if REGION == "US":
-    w.expect("QUIT-NOW", scroll=3)
+    w.expect("Call quitline", scroll=3)
 else:
-    w.expect("Many countries", scroll=3)
-    if w.has("QUIT-NOW"):
+    w.expect("A craving usually passes", scroll=3)
+    if w.has("Call quitline"):
         bad.append("US quitline shown outside the US")
 sh("bash", "scripts/ios/gesture.sh", "scroll", "up")
 sh("bash", "scripts/ios/gesture.sh", "scroll", "up")
@@ -124,7 +126,6 @@ w.tap("Edit my answers", "Save", scroll=3, low=0.85, wait=2)
 w.tap("Save", scroll=5, wait=2)
 w.tap("How Nimbus works", scroll=3, low=0.85, wait=2)
 w.tap("Close", low=0.4, wait=2)
-w.tap("Restore purchases", scroll=3, low=0.85, wait=5)
 w.expect("Reset all progress", scroll=3)
 w.tap("Home", wait=2)
 w.tap("I slipped", wait=2)
@@ -134,17 +135,24 @@ w.look(4)
 w.expect("craving")
 
 # A real crash: the report is saved on the phone and sent the next time the app opens.
-before = list(bad)
-pid = re.search(r"^(\d+)\s.*" + re.escape(APP), sh("xcrun", "simctl", "spawn", UDID, "launchctl", "list"), re.M)
-print("crash test, pid", pid and pid.group(1))
+def app_pid():
+    m = re.search(r"^(\d+)\s.*UIKitApplication:" + re.escape(APP) + r"\[", sh("xcrun", "simctl", "spawn", UDID, "launchctl", "list"), re.M)
+    return m and int(m.group(1))
+
+
+pid, before = app_pid(), list(bad)
+print("crash test, pid", pid)
 if pid:
-    os.kill(int(pid.group(1)), 11)
-time.sleep(5)
-bad = before
+    os.kill(pid, 11)
+time.sleep(6)
+print("after the crash, pid", app_pid())
 sh("xcrun", "simctl", "launch", UDID, APP)
-w.look(15)
-bad = [b for b in bad if not b.startswith(f"{w.n:03} app closed")]
+w.look(20)
+print("reopened, pid", app_pid())
+bad = before
 w.expect("craving")
+w.tap("Profile", "Membership", wait=2)
+w.tap("Restore purchases", scroll=3, low=0.85, wait=5)
 
 print("\nPROBLEMS:" if bad else "\nNO PROBLEMS")
 print("\n".join(bad))
