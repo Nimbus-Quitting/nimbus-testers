@@ -1,0 +1,38 @@
+# Asks the App Store what it returns for each Nimbus plan. No model, no secret.
+name: Nimbus offer
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  offer:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Ask the App Store
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          python3 scripts/ios/create_sim.py "iPhone 16 Pro" 26 > "$RUNNER_TEMP/sim.env"
+          UDID=$(grep '^UDID=' "$RUNNER_TEMP/sim.env" | cut -d= -f2)
+          A="$RUNNER_TEMP/Offer.app"; mkdir -p "$A" results/offer
+          xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator scripts/ios/offer/main.swift -o "$A/Offer"
+          P="$A/Info.plist"; B=/usr/libexec/PlistBuddy
+          $B -c "Add :CFBundleIdentifier string com.mamrow.nimbusquit" -c "Add :CFBundleExecutable string Offer" -c "Add :CFBundleName string Offer" \
+             -c "Add :CFBundlePackageType string APPL" -c "Add :CFBundleShortVersionString string 1.0.0" -c "Add :CFBundleVersion string 3" \
+             -c "Add :MinimumOSVersion string 17.0" -c "Add :UILaunchScreen dict" "$P"
+          codesign -s - --force "$A"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcrun simctl install "$UDID" "$A"
+          for i in 1 2; do
+            perl -e 'alarm 90; exec @ARGV' xcrun simctl launch --console "$UDID" com.mamrow.nimbusquit >> results/offer/log.txt 2>&1 || true
+          done
+      - name: Encrypt results
+        if: always()
+        run: bash scripts/encrypt_results.sh offer
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-offer, path: results.enc/, retention-days: 7 }
